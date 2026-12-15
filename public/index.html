@@ -89,6 +89,7 @@
         <div class="hero-fade" aria-hidden="true"></div>
       </section>
       <div class="wrap search-wrap">
+        <button class="trip-assistant-trigger button" id="describe-trip" type="button" aria-haspopup="dialog"><span data-icon="map"></span> Describe your trip</button>
         <form class="search-panel" id="search-form">
           <div class="search-modes" id="search-modes" aria-label="Booking type"></div>
           <div class="search-fields">
@@ -169,6 +170,31 @@
       <p>© <span id="year">2026</span> CeylonDrive</p>
     </div>
   </footer>
+  <dialog id="trip-assistant" aria-labelledby="assistant-title">
+    <div class="ride-dialog-bar">
+      <h2 id="assistant-title">Trip assistant</h2>
+      <button class="icon-button ride-close" type="button" id="assistant-close" aria-label="Close trip assistant" data-icon="close"></button>
+    </div>
+    <div class="assistant-content stack">
+      <div id="assistant-chat" role="log" aria-label="Trip conversation"></div>
+      <button type="button" id="assistant-example"></button>
+      <form id="assistant-form" class="stack">
+        <label class="field">Your trip
+          <textarea name="message" maxlength="1200" required rows="3" placeholder="Where are you going and when?" autofocus></textarea>
+        </label>
+        <div class="form-actions">
+          <button class="button dark" type="submit">Send</button>
+          <button class="button text" type="button" id="assistant-reset">Start over</button>
+        </div>
+      </form>
+      <div id="assistant-summary" class="stack" hidden>
+        <h3>Booking preview</h3>
+        <p class="text-lines" id="assistant-details"></p>
+        <button class="button primary" id="assistant-apply" type="button">Fill booking form</button>
+      </div>
+      <p class="form-note">English trip details are read in this browser. You choose what to apply and when to book.</p>
+    </div>
+  </dialog>
   <dialog class="ride-dialog" id="ride-dialog" aria-labelledby="ride-title">
     <div class="ride-dialog-bar">
       <span>Vehicle details</span>

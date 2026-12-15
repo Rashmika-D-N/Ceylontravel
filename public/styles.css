@@ -123,6 +123,25 @@ body.inner-page .site-header{position:relative;background:var(--pine);color:var(
 .rotation-toggle .icon{width:13px;height:13px}
 .search-wrap{position:relative;z-index:7;margin-top:-111px;width:min(calc(100% - 2 * var(--gutter)),990px)}
 .search-panel{padding:13px 17px 16px;background:#fffefa;box-shadow:0 14px 42px #8a4f3029;border:1px solid #fffdf1;border-radius:20px}
+.trip-assistant-trigger{position:absolute;right:17px;top:12px;min-height:37px;padding:7px 13px;background:var(--pine);color:white;border-radius:30px}
+.trip-assistant-trigger:hover{background:#345445}
+#trip-assistant{width:min(480px,94vw);max-height:90dvh;padding:0;border:0;border-radius:18px;background:var(--white);color:var(--ink);overscroll-behavior:contain}
+#trip-assistant[open]{animation:ride-enter .32s var(--ease)}
+#trip-assistant::backdrop{background:#24191285;backdrop-filter:blur(4px)}
+#trip-assistant .ride-dialog-bar{position:sticky;top:0;z-index:1}
+#assistant-title{font-size:2rem}
+.assistant-content{padding:18px 22px}
+#assistant-chat{max-height:22dvh;overflow:auto;display:flex;flex-direction:column;gap:8px}
+#assistant-chat p{align-self:start;background:#edf0e6;border-radius:13px 13px 13px 3px;padding:10px 13px;max-width:93%;font-size:.94rem;overflow-wrap:anywhere}
+#assistant-chat .traveller{align-self:end;background:var(--pine);color:white;border-radius:13px 13px 3px 13px}
+#assistant-example{border:1px dashed #aa977c;border-radius:10px;background:#fff5e7;text-align:left;padding:10px;font-size:.9rem}
+#assistant-summary{padding:14px;background:#f5eddf;border-radius:12px;gap:8px}
+#assistant-details{font-size:.93rem}
+html:has(#trip-assistant[open]){overflow:hidden}
+@media(max-width:960px){
+  .trip-assistant-trigger{position:relative;top:auto;right:auto;display:flex;margin:0 auto 8px;box-shadow:0 3px 12px #422b2426}
+  .search-wrap:has(.trip-assistant-trigger){margin-top:-76px}
+}
 .search-modes{display:flex;gap:7px;align-items:center;padding-bottom:8px;border-bottom:1px solid #ece4d8;margin-bottom:8px}
 .mode-button,.filter-button{display:inline-flex;gap:7px;align-items:center;justify-content:center;border:1px solid transparent;border-radius:40px;background:transparent;font-size:.86rem;font-weight:600;white-space:nowrap;padding:7px 13px;min-height:36px}
 .mode-button:hover,.filter-button:hover{background:#eaeedf}

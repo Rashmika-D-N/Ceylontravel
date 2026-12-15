@@ -1,3 +1,5 @@
+import { parseTrip } from './trip-parser.js';
+
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const icons = {
@@ -182,7 +184,7 @@ function measureHero() {
 function scheduleScene() {
   clearTimeout(slideTimer);
   hero.classList.toggle('motion-idle', paused || !heroOnscreen || document.hidden || rideDialog.open);
-  if (!paused && heroOnscreen && !document.hidden && !landing.hidden && !rideDialog.open && !reducedMotion.matches) {
+  if (!paused && heroOnscreen && !document.hidden && !landing.hidden && !rideDialog.open && !assistant.open && !reducedMotion.matches) {
     slideTimer = setTimeout(() => showScene((sceneNumber + 1) % scenes.length), 9000);
   }
 }
@@ -406,7 +408,7 @@ async function renderRide(id, ticket) {
           ${field('passengers', 'Passengers', '<select data-name>' + seatOptions(passengers, maxSeats) + '</select>')}
           ${field('mode', 'Booking type', '<select data-name>' + modes.map(x => option(x, state.modes[x], mode)).join('') + '</select>')}
         </div>
-        ${hasPlan() ? '<label class="checkbox"><input type="checkbox" name="attach" ' + (saved.attach === undefined || saved.attach ? 'checked' : '') + '> Include my planned itinerary</label>' : ''}
+        ${hasPlan() ? '<label class="checkbox"><input type="checkbox" name="attach" ' + (saved.attach === undefined || saved.attach ? 'checked' : '') + '> Include my planned itinerary</label><p class="form-note text-lines">' + e(planText(state.plan)) + '</p>' : ''}
         <div class="price-line"><span id="book-days">Estimated total</span><strong id="book-total">—</strong></div>
         ${item.deposit ? '<p class="form-note">Security deposit quoted by the owner: ' + money(item.deposit) + '</p>' : ''}
         <p class="form-note">${item.sample ? 'This is a demo reservation. No provider is contacted.' : 'The provider confirms your dates. No online payment is collected.'}</p>
@@ -426,7 +428,7 @@ async function renderRide(id, ticket) {
   handleForm(form, async data => {
     if (tripDays(data.start, data.end) > 90) throw new Error('Choose a trip of up to 90 days.');
     if (!state.user) {
-      state.bookingDraft = { ...data, listing: id };
+      state.bookingDraft = { ...data, attach: Boolean(data.attach), listing: id };
       state.intent = { next: 'ride/' + id, role: 'traveller' };
       return routeTo('signin');
     }
@@ -862,6 +864,116 @@ async function renderRoute() {
   }
 }
 
+const assistant = $('#trip-assistant');
+const chat = $('#assistant-chat');
+const example = $('#assistant-example');
+const preview = $('#assistant-summary');
+const applyTrip = $('#assistant-apply');
+const messageInput = $('#assistant-form').elements.message;
+let tripDraft = {};
+
+function chatLine(text, traveller = false) {
+  const line = document.createElement('p');
+  line.textContent = text;
+  if (traveller) line.className = 'traveller';
+  chat.append(line);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function clearConversation() {
+  tripDraft = {};
+  chat.replaceChildren();
+  messageInput.value = '';
+  preview.hidden = true;
+  example.hidden = false;
+  example.textContent = 'From Colombo to Kandy via Sigiriya tomorrow for 3 days, 4 people, sedan with a driver.';
+  chatLine('Tell me your pickup, stops, dates and group size. Try this example or write your own.');
+}
+
+function readMessage() {
+  const message = messageInput.value.trim();
+  if (!message) return;
+  chatLine(message, true);
+  example.hidden = true;
+  messageInput.value = '';
+  messageInput.focus();
+  try {
+    const next = parseTrip(message, tripDraft, state);
+    if (JSON.stringify(next) === JSON.stringify(tripDraft)) {
+      chatLine('I couldn’t find new details. Try a pickup such as Colombo, a date like 15 March, or “4 passengers”.');
+      return;
+    }
+    tripDraft = next;
+  } catch (error) {
+    chatLine(error.message);
+    return;
+  }
+  const { route, start, end, passengers, mode, category, duration } = tripDraft;
+  const missing = [];
+  if (!route) missing.push('pickup location');
+  if (!start) missing.push('start date');
+  if (!end && !duration) missing.push('return date or trip length');
+  if (!passengers) missing.push('passenger count');
+  const summary = [
+    route?.join(' → '),
+    start && end ? dates(start, end) : start ? niceDate(start) : duration && duration + ' days',
+    passengers && passengers + (passengers === 1 ? ' passenger' : ' passengers'),
+    category, state.modes[mode]
+  ];
+  $('#assistant-details').textContent = summary.filter(Boolean).join('\n');
+  preview.hidden = false;
+  applyTrip.disabled = Boolean(missing.length);
+  applyTrip.textContent = hasPlan() && route?.length > 1 ? 'Replace itinerary and fill form' : 'Fill booking form';
+  chatLine(missing.length ? 'Please add your ' + missing.join(', ') + '.' :
+    'Check the preview. You can send changes like “5 passengers” or “self-drive” before filling the form.');
+}
+
+$('#describe-trip').onclick = () => {
+  if (!chat.children.length) clearConversation();
+  assistant.showModal();
+  scheduleScene();
+};
+$('#assistant-close').onclick = () => assistant.close();
+assistant.onclose = scheduleScene;
+$('#assistant-reset').onclick = clearConversation;
+example.onclick = () => {
+  messageInput.value = example.textContent;
+  readMessage();
+};
+$('#assistant-form').onsubmit = event => {
+  event.preventDefault();
+  readMessage();
+};
+messageInput.onkeydown = event => {
+  if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+    event.preventDefault();
+    readMessage();
+  }
+};
+applyTrip.onclick = () => {
+  const { route, start, end, passengers, mode, category } = tripDraft;
+  resetFleet();
+  state.bookingDraft = null;
+  state.mode = mode || '';
+  state.category = category || '';
+  if (route.length > 1) {
+    state.plan = { passengers, category: state.category, days: [
+      { from: route[0], to: route.at(-1), note: route.length > 2 ? 'Via ' + route.slice(1, -1).join(', ') : '' }
+    ] };
+  }
+  const form = searchForm.elements;
+  form.location.value = route[0];
+  form.start.value = start;
+  form.end.value = end;
+  form.passengers.value = passengers;
+  updateDateMinimum(searchForm);
+  state.search = Object.fromEntries(new FormData(searchForm));
+  state.expanded = true;
+  assistant.close();
+  renderFleet();
+  searchForm.scrollIntoView({ block: 'center' });
+};
+
 searchForm.addEventListener('submit', event => {
   event.preventDefault();
   const data = Object.fromEntries(new FormData(searchForm));
@@ -942,6 +1054,7 @@ async function handleAction(action) {
   if (action === 'retry') return renderFleet();
   if (action === 'logout') {
     await api('logout', { method: 'POST' });
+    clearConversation();
     state.user = null;
     state.intent = null;
     state.bookingDraft = null;
