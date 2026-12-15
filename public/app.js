@@ -885,7 +885,7 @@ $('#rotation-toggle').addEventListener('click', () => {
   scheduleScene();
 });
 function onSceneAnimationEnd(event) {
-  if (event.target === hero && event.animationName === 'scene-wipe') finishSceneChange();
+  if (event.target === scenes[sceneNumber] && event.animationName === 'scene-wipe') finishSceneChange();
 }
 hero.addEventListener('animationend', onSceneAnimationEnd);
 hero.addEventListener('animationcancel', onSceneAnimationEnd);
