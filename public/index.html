@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#172b23">
+  <meta name="theme-color" content="#5b392c">
   <meta name="description" content="Find a vehicle or a local driver for your Sri Lanka trip. Plan your route, choose your dates and book with CeylonDrive.">
   <title>CeylonDrive — Sri Lanka, your way</title>
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
-  <link rel="preload" href="/assets/hills.webp" as="image">
+  <link rel="preload" href="/assets/sigiriya-sunset.webp" as="image">
   <link rel="stylesheet" href="/styles.css">
   <script src="/app.js" type="module"></script>
 </head>
@@ -38,28 +38,36 @@
     <div id="landing">
       <section class="hero" aria-labelledby="hero-title" aria-roledescription="carousel">
         <div class="hero-visual" id="hero-visual" aria-hidden="true">
-          <div class="scene scene-hills current"></div>
+          <div class="scene scene-sigiriya current"></div>
           <div class="scene scene-coast"></div>
           <div class="scene scene-safari"></div>
+        </div>
+        <div class="hero-atmosphere" aria-hidden="true">
+          <div class="cloud-bank cloud-back"></div>
+          <div class="cloud-bank cloud-front"></div>
           <div class="mist"></div>
         </div>
         <div class="hero-inner wrap">
-          <div class="hero-copy" id="hero-copy">
-            <p class="eyebrow hero-kicker"><span data-icon="compass"></span> THE ROAD THROUGH SRI LANKA</p>
-            <h1 id="hero-title">Sri Lanka.<br><em>Your way.</em></h1>
-            <p id="hero-description">Book a private driver or take the wheel yourself. From the first airport pickup to the last bend in the hill country.</p>
-          </div>
-          <div class="hero-location">
-            <span data-icon="pin"></span>
-            <div><strong id="scene-name">Ella, Hill Country</strong><span id="scene-detail">CENTRAL HIGHLANDS</span></div>
-          </div>
-          <div class="slide-controls" aria-label="Explore the landscapes">
-            <button class="slide-thumb selected" data-scene="0" aria-pressed="true" aria-label="Hill country"><img src="/assets/hills.webp" alt=""></button>
-            <button class="slide-thumb" data-scene="1" aria-pressed="false" aria-label="South coast"><img src="/assets/coast.webp" alt=""></button>
-            <button class="slide-thumb" data-scene="2" aria-pressed="false" aria-label="Safari country"><img src="/assets/safari.webp" alt=""></button>
-            <button class="rotation-toggle" id="rotation-toggle" aria-label="Pause slideshow" data-icon="pause"></button>
+          <h1 id="hero-title" class="hero-title" aria-label="Drive Sri Lanka">
+            <span class="hero-headline current" aria-hidden="true">Drive Sri Lanka</span>
+            <span class="hero-headline" aria-hidden="true">Follow the coast</span>
+            <span class="hero-headline" aria-hidden="true">Head into the wild</span>
+          </h1>
+          <div class="scene-rail">
+            <div class="scene-caption" id="scene-caption">
+              <div class="scene-location"><span data-icon="pin"></span> <span id="scene-detail">CULTURAL TRIANGLE</span></div>
+              <strong id="scene-name">Road to Sigiriya</strong>
+              <p id="hero-description">Book a private driver or take the wheel on a journey across the island.</p>
+            </div>
+            <div class="slide-controls" aria-label="Explore the landscapes">
+              <button class="slide-thumb selected" data-scene="0" aria-pressed="true" aria-label="Sigiriya"><img src="/assets/sigiriya-sunset.webp" alt=""></button>
+              <button class="slide-thumb" data-scene="1" aria-pressed="false" aria-label="South coast"><img src="/assets/coast.webp" alt=""></button>
+              <button class="slide-thumb" data-scene="2" aria-pressed="false" aria-label="Safari country"><img src="/assets/safari.webp" alt=""></button>
+              <button class="rotation-toggle" id="rotation-toggle" aria-label="Pause slideshow" data-icon="pause"></button>
+            </div>
           </div>
         </div>
+        <div class="hero-fade" aria-hidden="true"></div>
       </section>
       <div class="wrap search-wrap">
         <form class="search-panel" id="search-form">
@@ -77,13 +85,12 @@
       <section id="vehicles" class="fleet-section wrap">
         <div class="section-heading">
           <div>
-            <p class="eyebrow section-kicker"><span class="dash"></span> THE CEYLONDRIVE FLEET</p>
             <h2>Find your <em>ride.</em></h2>
-            <p id="fleet-description">A car for two, a van for the whole crew, or a local who knows the road.</p>
+            <p id="fleet-description" hidden></p>
           </div>
           <button class="button outline" id="show-all" data-action="all">Browse all vehicles <span data-icon="arrow"></span></button>
         </div>
-        <div class="fleet-controls" id="fleet-controls">
+        <div class="fleet-controls" id="fleet-controls" hidden>
           <div class="filter-list" aria-label="Vehicle category" id="categories"></div>
           <div class="fleet-sort">
             <div id="extra-filters" hidden>
@@ -143,6 +150,13 @@
       <p>© <span id="year">2026</span> CeylonDrive</p>
     </div>
   </footer>
+  <dialog class="ride-dialog" id="ride-dialog" aria-labelledby="ride-title">
+    <div class="ride-dialog-bar">
+      <span>Vehicle details</span>
+      <button class="icon-button ride-close" type="button" data-action="close-ride" aria-label="Close vehicle details" data-icon="close"></button>
+    </div>
+    <div class="ride-dialog-body" id="ride-dialog-body"></div>
+  </dialog>
   <div id="notice" class="toast" role="status" hidden></div>
 </body>
 </html>

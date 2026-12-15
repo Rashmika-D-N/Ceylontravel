@@ -21,7 +21,8 @@ const icons = {
   star: '<path d="m12 2 3 6 7 .9-5 5 1.3 7L12 17.5 5.7 21 7 14l-5-5 7-.9z"/>',
   pause: '<path d="M9 5v14m6-14v14" stroke-width="3"/>',
   play: '<path d="m8 4 12 8-12 8z" fill="currentColor" stroke="none"/>',
-  plus: '<path d="M12 5v14M5 12h14"/>'
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  close: '<path d="m6 6 12 12M18 6 6 18"/>'
 };
 const icon = name => '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (icons[name] || '') + '</svg>';
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, character => ({
@@ -53,6 +54,11 @@ const state = {
 const view = $('#view');
 const landing = $('#landing');
 const searchForm = $('#search-form');
+const hero = $('.hero');
+const header = $('#header');
+const rideDialog = $('#ride-dialog');
+const rideBody = $('#ride-dialog-body');
+const landingRoutes = new Set(['', 'vehicles', 'partners']);
 const controls = [
   { id: '', label: 'All vehicles', icon: 'car' },
   { id: 'chauffeur', label: 'With a driver', icon: 'user' },
@@ -115,10 +121,12 @@ function handleForm(form, handler) {
     finally { if (button) button.disabled = false; }
   });
 }
-function routeTo(hash) {
+function routeTo(hash, entry = null) {
   const destination = '#' + hash;
-  if (location.hash === destination) renderRoute();
-  else location.hash = destination;
+  if (location.hash !== destination && !(hash === '' && !location.hash)) {
+    history.pushState(entry, '', destination);
+  }
+  renderRoute();
 }
 function renderAccount() {
   const account = $('#account-link');
@@ -127,20 +135,55 @@ function renderAccount() {
 }
 
 const scenes = [
-  { place: 'Ella, Hill Country', region: 'CENTRAL HIGHLANDS', main: 'Sri Lanka.', accent: 'Your way.', description: 'Book a private driver or take the wheel yourself. From the first airport pickup to the last bend in the hill country.' },
-  { place: 'Sri Lanka’s South Coast', region: 'THE COASTAL ROAD', main: 'Follow the', accent: 'coast.', description: 'Find a ride for the beaches, old forts and fishing towns along Sri Lanka’s southern shore.' },
-  { place: 'Sri Lanka’s Dry Zone', region: 'SAFARI COUNTRY', main: 'Go a little', accent: 'further.', description: 'Choose a roomier vehicle or a local driver for the roads through Sri Lanka’s national parks.' }
+  { place: 'Road to Sigiriya', region: 'CULTURAL TRIANGLE', description: 'Book a private driver or take the wheel on a journey across the island.' },
+  { place: 'The South Coast', region: 'COASTAL ROAD', description: 'Find a ride for the beaches, old forts and fishing towns along the southern shore.' },
+  { place: 'Beyond the city', region: 'SAFARI COUNTRY', description: 'Choose a roomy vehicle or a local driver for the roads through the national parks.' }
 ];
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let sceneNumber = 0;
 let slideTimer;
-let transitionTimer;
-let transitioning = false;
+let sceneChanging = false;
+let queuedScene = null;
+let heroHeight = 1;
+let scrollFrame = null;
+let heroOnscreen = true;
+let paintedAt = -1;
+let paintedHeight = 0;
 let paused = reducedMotion.matches;
+
+function paintParallax() {
+  scrollFrame = null;
+  if (landing.hidden) return;
+  const scroll = Math.max(0, window.scrollY);
+  header.classList.toggle('is-scrolled', scroll > Math.min(110, heroHeight * .2));
+  const onscreen = scroll < heroHeight * .86;
+  if (heroOnscreen !== onscreen) {
+    heroOnscreen = onscreen;
+    scheduleScene();
+  }
+  const travel = reducedMotion.matches ? 0 : Math.min(scroll, heroHeight);
+  if (paintedAt === travel && paintedHeight === heroHeight) return;
+  paintedAt = travel;
+  paintedHeight = heroHeight;
+  hero.style.setProperty('--scene-shift', (travel * .34).toFixed(1) + 'px');
+  hero.style.setProperty('--title-shift', (travel * .16).toFixed(1) + 'px');
+  hero.style.setProperty('--rail-shift', (travel * .21).toFixed(1) + 'px');
+  hero.style.setProperty('--cloud-front-shift', (-travel * .28).toFixed(1) + 'px');
+  hero.style.setProperty('--cloud-back-shift', (-travel * .13).toFixed(1) + 'px');
+  hero.style.setProperty('--hero-alpha', Math.max(0, 1 - travel / (heroHeight * .81)).toFixed(3));
+}
+function queueParallax() {
+  if (scrollFrame === null) scrollFrame = requestAnimationFrame(paintParallax);
+}
+function measureHero() {
+  heroHeight = hero.offsetHeight || heroHeight;
+  queueParallax();
+}
+
 function scheduleScene() {
   clearTimeout(slideTimer);
-  if (!paused && !document.hidden && !landing.hidden && !reducedMotion.matches) {
-    slideTimer = setTimeout(() => showScene((sceneNumber + 1) % scenes.length), 8500);
+  if (!paused && heroOnscreen && !document.hidden && !landing.hidden && !rideDialog.open && !reducedMotion.matches) {
+    slideTimer = setTimeout(() => showScene((sceneNumber + 1) % scenes.length), 9000);
   }
 }
 function updateRotationControl() {
@@ -150,47 +193,57 @@ function updateRotationControl() {
   button.setAttribute('aria-label', paused ? 'Play slideshow' : 'Pause slideshow');
 }
 function showScene(number) {
-  if (number === sceneNumber) return scheduleScene();
-  if (transitioning) {
-    clearTimeout(transitionTimer);
-    $$('.scene').forEach((slide, index) => {
-      slide.classList.toggle('current', index === sceneNumber);
-      slide.classList.remove('incoming');
-    });
-    $('.mist').classList.remove('sweep');
+  if (sceneChanging) {
+    queuedScene = number === sceneNumber ? null : number;
+    return;
   }
-  const slides = $$('.scene');
-  const incoming = slides[number];
-  const outgoing = slides[sceneNumber];
+  if (number === sceneNumber) return scheduleScene();
+  const layers = [$$('.scene'), $$('.hero-headline')];
+  const mist = $('.mist');
+  const caption = $('#scene-caption');
+  layers.forEach(layer => layer.forEach((slide, index) => {
+    slide.classList.toggle('current', index === sceneNumber);
+    slide.classList.remove('incoming');
+  }));
+  mist.classList.remove('sweep');
+  caption.classList.remove('reveal');
+  const previous = sceneNumber;
   sceneNumber = number;
   const scene = scenes[number];
-  const copy = $('#hero-copy');
-  copy.classList.remove('reveal');
-  $('#hero-title').innerHTML = scene.main + '<br><em>' + scene.accent + '</em>';
-  $('#hero-description').textContent = scene.description;
-  $('#scene-name').textContent = scene.place;
-  $('#scene-detail').textContent = scene.region;
+  const setCaption = () => {
+    $('#hero-title').setAttribute('aria-label', layers[1][number].textContent);
+    $('#hero-description').textContent = scene.description;
+    $('#scene-name').textContent = scene.place;
+    $('#scene-detail').textContent = scene.region;
+  };
+  hero.style.setProperty('--active-slot', String(number + .5));
   $$('.slide-thumb').forEach((button, index) => {
     button.classList.toggle('selected', index === number);
     button.setAttribute('aria-pressed', String(index === number));
   });
   if (reducedMotion.matches) {
-    outgoing.classList.remove('current');
-    incoming.classList.add('current');
-    transitioning = false;
-  } else {
-    transitioning = true;
-    incoming.classList.add('incoming');
-    requestAnimationFrame(() => {
-      $('.mist').classList.add('sweep');
-      copy.classList.add('reveal');
+    layers.forEach(layer => {
+      layer[previous].classList.remove('current');
+      layer[number].classList.add('current');
     });
-    transitionTimer = setTimeout(() => {
-      outgoing.classList.remove('current');
-      incoming.classList.replace('incoming', 'current');
-      $('.mist').classList.remove('sweep');
-      transitioning = false;
-    }, 1160);
+    setCaption();
+  } else {
+    sceneChanging = true;
+    layers.forEach(layer => layer[number].classList.add('incoming'));
+    mist.classList.add('sweep');
+    setCaption();
+    caption.classList.add('reveal');
+    setTimeout(() => {
+      layers.forEach(layer => {
+        layer[previous].classList.remove('current');
+        layer[number].classList.replace('incoming', 'current');
+      });
+      mist.classList.remove('sweep');
+      sceneChanging = false;
+      const next = queuedScene;
+      queuedScene = null;
+      if (next !== null) requestAnimationFrame(() => showScene(next));
+    }, 1150);
   }
   scheduleScene();
 }
@@ -199,14 +252,14 @@ function favoriteButton(item) {
   const selected = state.favorites.has(item.id);
   return '<button class="icon-button heart-button" data-favorite="' + e(item.id) + '" aria-label="' + (selected ? 'Remove saved ride' : 'Save ride') + '" aria-pressed="' + selected + '">' + icon('heart') + '</button>';
 }
-function rideCard(item) {
+function rideCard(item, index) {
   const label = item.audience === 'drivers' ? 'Driver rental' : state.modes[item.mode];
   const specs = item.mode === 'driver'
     ? '<span>' + icon('user') + ' Private driver</span>'
     : '<span>' + icon('users') + ' ' + item.seats + ' seats</span><span>' + icon('gearbox') + ' ' + e(item.transmission) + '</span>';
   return `<article class="ride-card">
     <a class="ride-link" href="#ride/${e(item.id)}">
-      <div class="ride-photo"><img src="${e(item.image)}" alt="" loading="lazy" decoding="async"><span class="ride-tag">${e(label)}</span></div>
+      <div class="ride-photo"><img src="${e(item.image)}" alt="" loading="${index < 4 ? 'eager' : 'lazy'}" decoding="async"><span class="ride-tag">${e(label)}</span></div>
       <div class="ride-content">
         <div class="ride-meta">${icon('pin')} ${e(item.location)}</div><h3>${e(item.title)}</h3>
         <div class="ride-specs">${specs}</div>
@@ -223,6 +276,7 @@ function renderSearchControls() {
 }
 function renderFleetControls() {
   const group = $('#categories');
+  $('#fleet-controls').hidden = !(state.expanded || state.savedOnly || state.mode || state.category);
   group.hidden = state.mode === 'driver';
   group.innerHTML = ['', ...state.categories].map(item =>
     '<button class="filter-button" type="button" data-category="' + e(item) + '" aria-pressed="' + (state.category === item) + '">' + e(item || 'All types') + '</button>'
@@ -254,10 +308,11 @@ async function renderFleet() {
     const visible = state.expanded || state.category || state.savedOnly ? list : list.slice(0, 4);
     const kind = state.savedOnly ? 'saved rides' : state.mode === 'driver' ? 'drivers' : 'vehicles';
     count.textContent = (visible.length < list.length ? visible.length + ' of ' : '') + list.length + ' ' + kind;
-    $('#fleet-description').textContent = state.savedOnly ? 'Your saved vehicles and drivers.' :
+    const description = $('#fleet-description');
+    description.textContent = state.savedOnly ? 'Your saved vehicles and drivers.' :
       state.rentals ? 'Vehicles that owners make available to drivers with an approved profile.' :
-      state.mode === 'driver' ? 'Hire a local driver if you already have a vehicle.' :
-        'A car for two, a van for the whole crew, or a local who knows the road.';
+      state.mode === 'driver' ? 'Hire a local driver if you already have a vehicle.' : '';
+    description.hidden = !description.textContent;
     grid.innerHTML = visible.length ? visible.map(rideCard).join('') : empty(
       state.savedOnly ? 'Your saved list is empty' : 'No matching ' + kind,
       state.savedOnly ? 'Tap the heart on any listing to keep it here.' : 'Try a different pickup point, vehicle type or date range.',
@@ -265,6 +320,13 @@ async function renderFleet() {
     );
     const reset = $('[data-action="reset"]', grid);
     if (reset && !state.search.location && !state.search.start && !state.category && !state.mode && !state.ac && !state.search.passengers) reset.hidden = true;
+    if (!reducedMotion.matches) {
+      grid.getAnimations().forEach(animation => animation.cancel());
+      grid.animate(
+        [{ opacity: .42, transform: 'translateY(10px)' }, { opacity: 1, transform: 'translateY(0)' }],
+        { duration: 340, easing: 'cubic-bezier(.22,.61,.36,1)' }
+      );
+    }
   } catch (error) {
     if (ticket === state.fleetTicket) grid.innerHTML = empty('Rides could not be loaded', error.message, '<button class="button outline" data-action="retry">Try again</button>');
   } finally {
@@ -326,13 +388,14 @@ async function renderRide(id, ticket) {
   const passengers = Math.min(Number(saved.passengers || state.search.passengers || 1), maxSeats);
   const modes = item.mode === 'both' ? ['chauffeur', 'self'] : [item.mode];
   const mode = modes.includes(saved.mode || state.mode) ? saved.mode || state.mode : modes[0];
-  view.innerHTML = backLink('vehicles', 'Back to rides') + `
+  $('.ride-dialog-bar span', rideDialog).textContent = isDriver ? 'Driver details' : 'Vehicle details';
+  rideBody.innerHTML = `
   <div class="detail-grid">
     <div>
       <div class="detail-photo"><img src="${e(item.image)}" alt="${e(item.title)}"></div>
       <div class="detail-copy">
         <p class="location-line">${icon('pin')} ${e(item.location)} ${item.sample ? '<span class="pill dim">Sample listing</span>' : item.image.startsWith('/assets/') ? '<span class="pill dim">Illustrative photo</span>' : ''}</p>
-        <h1>${e(item.title)}</h1>
+        <h2 id="ride-title">${e(item.title)}</h2>
         <div class="detail-specs">
           <span class="pill">${e(state.modes[item.mode])}</span>
           ${isDriver ? '' : '<span class="pill">' + icon('users') + ' ' + item.seats + ' seats</span><span class="pill">' + icon('gearbox') + ' ' + e(item.transmission) + '</span>'}
@@ -360,7 +423,7 @@ async function renderRide(id, ticket) {
       </form>
     </div>
   </div>`;
-  const form = $('#booking-form');
+  const form = $('#booking-form', rideBody);
   const update = () => {
     updateDateMinimum(form);
     const days = tripDays(form.elements.start.value, form.elements.end.value);
@@ -682,20 +745,68 @@ async function renderItinerary(ticket, type) {
   drawItinerary();
 }
 
+let rideUnderlay;
+let closingRide;
+let closeRequested = false;
+function openRidePanel(underlay) {
+  closeRequested = false;
+  rideUnderlay = underlay;
+  rideDialog.classList.remove('is-closing');
+  rideBody.innerHTML = '<div class="ride-loading" role="status"><h2 id="ride-title">Loading ride…</h2></div>';
+  $('.ride-dialog-bar span', rideDialog).textContent = 'Ride details';
+  if (!rideDialog.open) {
+    document.documentElement.classList.add('ride-panel-open');
+    rideDialog.showModal();
+  }
+  rideBody.scrollTop = 0;
+  scheduleScene();
+}
+function hideRidePanel() {
+  if (!rideDialog.open) return;
+  if (closingRide) return closingRide;
+  const close = () => {
+    rideDialog.close();
+    rideDialog.classList.remove('is-closing');
+    document.documentElement.classList.remove('ride-panel-open');
+    closeRequested = false;
+    scheduleScene();
+  };
+  if (reducedMotion.matches) return close();
+  rideDialog.classList.add('is-closing');
+  closingRide = new Promise(resolve => {
+    setTimeout(() => {
+      if (rideDialog.classList.contains('is-closing')) close();
+      closingRide = null;
+      resolve();
+    }, 245);
+  });
+  return closingRide;
+}
+function closeRideRoute() {
+  if (closeRequested || rideDialog.classList.contains('is-closing')) return;
+  closeRequested = true;
+  if (history.state?.ceylonRide) history.back();
+  else routeTo('vehicles');
+}
 function showView() {
   landing.hidden = true;
   view.hidden = false;
   document.body.classList.add('inner-page');
-  window.scrollTo(0, 0);
+  header.classList.remove('is-scrolled');
+  window.scrollTo({ top: 0, behavior: 'instant' });
   scheduleScene();
 }
-function showLanding(anchor) {
+function showLanding(anchor, { keepPosition = false, instant = false } = {}) {
+  const returning = landing.hidden;
   landing.hidden = false;
   view.hidden = true;
   document.body.classList.remove('inner-page');
+  measureHero();
   scheduleScene();
-  if (anchor) requestAnimationFrame(() => document.getElementById(anchor)?.scrollIntoView());
-  else window.scrollTo(0, 0);
+  if (keepPosition) return;
+  const behavior = instant || returning || reducedMotion.matches ? 'instant' : 'smooth';
+  if (anchor) document.getElementById(anchor)?.scrollIntoView({ behavior });
+  else window.scrollTo({ top: 0, behavior });
   if (anchor !== 'partners') renderFleet();
 }
 function closeMenu() {
@@ -706,11 +817,29 @@ async function renderRoute() {
   const ticket = ++state.routeTicket;
   const [route = '', id = ''] = location.hash.slice(1).split('/');
   closeMenu();
-  if (['', 'main', 'vehicles', 'partners'].includes(route)) return showLanding(route === 'main' ? '' : route);
+  if (route === 'ride') {
+    const entry = history.state;
+    const fromLanding = entry?.ceylonRide && !landing.hidden && landingRoutes.has(entry.from);
+    if (!fromLanding) showLanding('vehicles', { instant: true });
+    openRidePanel(fromLanding ? entry.from : 'vehicles');
+    try { await renderRide(id, ticket); }
+    catch (error) {
+      if (ticket === state.routeTicket) {
+        rideBody.innerHTML = '<div class="empty" role="status"><h2 id="ride-title">Ride unavailable</h2><p>' +
+          e(error.message) + '</p><button class="button outline" type="button" data-action="close-ride">Back to rides</button></div>';
+      }
+    }
+    return;
+  }
+  const keepPosition = rideDialog.open && rideUnderlay === route;
+  if (rideDialog.open) {
+    await hideRidePanel();
+    if (ticket !== state.routeTicket) return;
+  }
+  if (landingRoutes.has(route) || route === 'main') return showLanding(route === 'main' ? '' : route, { keepPosition });
   showView();
   view.innerHTML = '<p class="subdued" role="status">Loading…</p>';
   try {
-    if (route === 'ride') return await renderRide(id, ticket);
     if (route === 'itinerary') return await renderItinerary(ticket, id);
     if (route === 'signin' || route === 'signup') {
       if (state.user) return routeTo('workspace');
@@ -750,6 +879,17 @@ $('#menu-button').addEventListener('click', () => {
   $('#menu-button').setAttribute('aria-expanded', String(!nav.hidden));
 });
 document.addEventListener('keydown', event => { if (event.key === 'Escape') closeMenu(); });
+rideDialog.addEventListener('cancel', event => {
+  event.preventDefault();
+  closeRideRoute();
+});
+rideDialog.addEventListener('click', event => {
+  if (event.target !== rideDialog) return;
+  const bounds = rideDialog.getBoundingClientRect();
+  if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) closeRideRoute();
+});
+addEventListener('scroll', queueParallax, { passive: true });
+addEventListener('resize', measureHero, { passive: true });
 $('#rotation-toggle').addEventListener('click', () => {
   paused = !paused;
   updateRotationControl();
@@ -760,6 +900,7 @@ reducedMotion.addEventListener('change', () => {
   paused = reducedMotion.matches;
   updateRotationControl();
   scheduleScene();
+  queueParallax();
 });
 view.addEventListener('input', event => {
   const target = event.target;
@@ -778,6 +919,7 @@ function partnerStart(role) {
   routeTo('signup');
 }
 async function handleAction(action) {
+  if (action === 'close-ride') return closeRideRoute();
   if (action === 'saved') {
     state.savedOnly = true;
     state.expanded = true;
@@ -828,6 +970,20 @@ async function handleAction(action) {
 }
 
 document.addEventListener('click', async event => {
+  const link = event.target.closest('a[href^="#"]');
+  if (link && event.button === 0 && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
+    event.preventDefault();
+    const hash = link.getAttribute('href').slice(1);
+    if (hash === 'main') {
+      const main = $('#main');
+      main.tabIndex = -1;
+      main.focus({ preventScroll: true });
+      main.scrollIntoView();
+      return;
+    }
+    if (hash.startsWith('ride/')) return routeTo(hash, { ceylonRide: true, from: location.hash.slice(1) });
+    return routeTo(hash);
+  }
   const button = event.target.closest('button');
   if (!button) return;
   const { scene, mode, category, favorite, pickup, partner, action, removeDay, listingToggle, reviewListing, booking, status, dateBlock } = button.dataset;
@@ -901,7 +1057,7 @@ try {
   renderAccount();
   fillIcons(document);
   renderSearchControls();
-  $('#pickup').innerHTML = locationOptions('', 'Anywhere in Sri Lanka');
+  $('#pickup').innerHTML = locationOptions('', 'Any pickup point');
   $('#passengers').innerHTML = option('', 'Any group size', '') + seatOptions('');
   searchForm.elements.start.min = state.today;
   searchForm.elements.end.min = state.today;
