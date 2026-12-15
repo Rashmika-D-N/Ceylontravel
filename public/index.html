@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172b23">
+  <meta name="description" content="Find a vehicle or a local driver for your Sri Lanka trip. Plan your route, choose your dates and book with CeylonDrive.">
+  <title>CeylonDrive — Sri Lanka, your way</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="/assets/hills.webp" as="image">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" type="module"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="header">
+    <div class="header-inner wrap">
+      <a class="brand" href="#" aria-label="CeylonDrive home"><span class="brand-mark" data-icon="brand"></span>Ceylon<span>Drive</span></a>
+      <nav class="desktop-nav" aria-label="Main navigation">
+        <a href="#vehicles">Find a ride</a>
+        <a href="#itinerary">Plan a trip</a>
+        <a href="#partners">For partners</a>
+      </nav>
+      <div class="header-actions">
+        <button class="icon-button saved-button" data-action="saved" aria-label="Saved rides"><span data-icon="heart"></span></button>
+        <a class="button nav-button" id="account-link" href="#signin">Sign in <span data-icon="user"></span></a>
+        <button class="icon-button menu-button" id="menu-button" aria-label="Open navigation" aria-expanded="false" aria-controls="mobile-nav"><span data-icon="menu"></span></button>
+      </div>
+      <nav id="mobile-nav" class="mobile-nav" aria-label="Mobile navigation" hidden>
+        <a href="#vehicles">Find a ride</a>
+        <a href="#itinerary">Plan a trip</a>
+        <a href="#partners">For partners</a>
+        <button data-action="saved">Saved rides</button>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <div id="landing">
+      <section class="hero" aria-labelledby="hero-title" aria-roledescription="carousel">
+        <div class="hero-visual" id="hero-visual" aria-hidden="true">
+          <div class="scene scene-hills current"></div>
+          <div class="scene scene-coast"></div>
+          <div class="scene scene-safari"></div>
+          <div class="mist"></div>
+        </div>
+        <div class="hero-inner wrap">
+          <div class="hero-copy" id="hero-copy">
+            <p class="eyebrow hero-kicker"><span data-icon="compass"></span> THE ROAD THROUGH SRI LANKA</p>
+            <h1 id="hero-title">Sri Lanka.<br><em>Your way.</em></h1>
+            <p id="hero-description">Book a private driver or take the wheel yourself. From the first airport pickup to the last bend in the hill country.</p>
+          </div>
+          <div class="hero-location">
+            <span data-icon="pin"></span>
+            <div><strong id="scene-name">Ella, Hill Country</strong><span id="scene-detail">CENTRAL HIGHLANDS</span></div>
+          </div>
+          <div class="slide-controls" aria-label="Explore the landscapes">
+            <button class="slide-thumb selected" data-scene="0" aria-pressed="true" aria-label="Hill country"><img src="/assets/hills.webp" alt=""></button>
+            <button class="slide-thumb" data-scene="1" aria-pressed="false" aria-label="South coast"><img src="/assets/coast.webp" alt=""></button>
+            <button class="slide-thumb" data-scene="2" aria-pressed="false" aria-label="Safari country"><img src="/assets/safari.webp" alt=""></button>
+            <button class="rotation-toggle" id="rotation-toggle" aria-label="Pause slideshow" data-icon="pause"></button>
+          </div>
+        </div>
+      </section>
+      <div class="wrap search-wrap">
+        <form class="search-panel" id="search-form">
+          <div class="search-modes" id="search-modes" aria-label="Booking type"></div>
+          <div class="search-fields">
+            <label class="search-field"><span data-icon="pin"></span><span>Pickup location<select id="pickup" name="location" aria-label="Pickup location"></select></span></label>
+            <label class="search-field"><span data-icon="calendar"></span><span>Start date<input type="date" aria-label="Start date" name="start"></span></label>
+            <label class="search-field"><span data-icon="calendar"></span><span>End date<input type="date" aria-label="End date" name="end"></span></label>
+            <label class="search-field search-guests"><span data-icon="users"></span><span>Passengers<select name="passengers" id="passengers" aria-label="Passengers"></select></span></label>
+            <button class="button primary search-button" type="submit"><span data-icon="search"></span> <span id="search-label">Find a ride</span></button>
+          </div>
+          <p class="form-error" id="search-error" role="alert" hidden></p>
+        </form>
+      </div>
+      <section id="vehicles" class="fleet-section wrap">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow section-kicker"><span class="dash"></span> THE CEYLONDRIVE FLEET</p>
+            <h2>Find your <em>ride.</em></h2>
+            <p id="fleet-description">A car for two, a van for the whole crew, or a local who knows the road.</p>
+          </div>
+          <button class="button outline" id="show-all" data-action="all">Browse all vehicles <span data-icon="arrow"></span></button>
+        </div>
+        <div class="fleet-controls" id="fleet-controls">
+          <div class="filter-list" aria-label="Vehicle category" id="categories"></div>
+          <div class="fleet-sort">
+            <div id="extra-filters" hidden>
+              <label class="checkbox"><input id="ac-filter" type="checkbox"> Air conditioning</label>
+              <select id="sort" aria-label="Sort vehicles"><option value="">Recommended</option><option value="low">Price low to high</option><option value="high">Price high to low</option></select>
+            </div>
+            <span id="result-count" aria-live="polite"></span>
+          </div>
+        </div>
+        <div id="fleet-grid" class="fleet-grid"><p class="subdued">Loading rides…</p></div>
+      </section>
+      <section class="destinations" aria-labelledby="destinations-title">
+        <div class="wrap">
+          <div class="section-heading">
+            <div><p class="eyebrow section-kicker"><span class="dash"></span> PICK A DIRECTION</p><h2 id="destinations-title">Where to <em>next?</em></h2></div>
+            <a class="button outline" href="#itinerary">Build an itinerary <span data-icon="map"></span></a>
+          </div>
+          <div class="destination-grid">
+            <button class="destination destination-hills" data-pickup="Ella"><span>THE HIGHLANDS</span><strong>Ella</strong><span class="destination-arrow" data-icon="arrow"></span></button>
+            <button class="destination destination-coast" data-pickup="Galle"><span>THE SOUTH COAST</span><strong>Galle</strong><span class="destination-arrow" data-icon="arrow"></span></button>
+            <button class="destination destination-safari" data-pickup="Yala"><span>SAFARI COUNTRY</span><strong>Yala</strong><span class="destination-arrow" data-icon="arrow"></span></button>
+          </div>
+        </div>
+      </section>
+      <section class="wrap trip-types" aria-labelledby="trip-types-title">
+        <div class="section-heading">
+          <div><p class="eyebrow section-kicker"><span class="dash"></span> PLAN THE JOURNEY</p><h2 id="trip-types-title">What’s the <em>trip?</em></h2></div>
+        </div>
+        <div class="trip-type-grid">
+          <a href="#itinerary/airport"><span data-icon="plane"></span><strong>Airport transfer</strong><span>Start with a pickup at Bandaranaike Airport.</span></a>
+          <a href="#itinerary/transfer"><span data-icon="pin"></span><strong>Point to point</strong><span>Choose a pickup and a drop-off anywhere on the route.</span></a>
+          <a href="#itinerary/day"><span data-icon="compass"></span><strong>Day tour</strong><span>Plan the stops you want to fit into one day.</span></a>
+          <a href="#itinerary/multi"><span data-icon="map"></span><strong>Multi-day tour</strong><span>Build your route one day at a time.</span></a>
+        </div>
+      </section>
+      <section class="partner-section" id="partners" aria-labelledby="partners-title">
+        <div class="wrap partner-inner">
+          <div class="partner-photo" role="img" aria-label="Illustrative photo of a driver standing beside a passenger van"></div>
+          <div class="partner-copy">
+            <p class="eyebrow section-kicker"><span class="dash"></span> FOR DRIVERS & OWNERS</p>
+            <h2 id="partners-title">Put your wheels <em>to work.</em></h2>
+            <p>Drive travelers around the island or make your vehicle available to local drivers who need one for a tour.</p>
+            <div class="partner-actions">
+              <button class="button primary" data-partner="driver"><span data-icon="user"></span> Become a driver</button>
+              <button class="button outline light" data-partner="owner"><span data-icon="car"></span> List a vehicle</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+    <section id="view" class="view wrap" hidden></section>
+  </main>
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <a class="brand" href="#" aria-label="CeylonDrive home"><span class="brand-mark" data-icon="brand"></span>Ceylon<span>Drive</span></a>
+      <nav aria-label="Footer navigation"><a href="#vehicles">Find a ride</a><a href="#itinerary">Plan a trip</a><a href="#partners">For partners</a></nav>
+      <p>© <span id="year">2026</span> CeylonDrive</p>
+    </div>
+  </footer>
+  <div id="notice" class="toast" role="status" hidden></div>
+</body>
+</html>

@@ -1,0 +1,8 @@
+data
+.qa-data
+.test-db-*
+.env
+.git
+.figma-reference.*
+node_modules
+test
