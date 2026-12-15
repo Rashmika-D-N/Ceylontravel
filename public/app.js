@@ -181,6 +181,7 @@ function measureHero() {
 
 function scheduleScene() {
   clearTimeout(slideTimer);
+  hero.classList.toggle('motion-idle', paused || !heroOnscreen || document.hidden || rideDialog.open);
   if (!paused && heroOnscreen && !document.hidden && !landing.hidden && !rideDialog.open && !reducedMotion.matches) {
     slideTimer = setTimeout(() => showScene((sceneNumber + 1) % scenes.length), 9000);
   }
@@ -242,7 +243,8 @@ function favoriteButton(item) {
   return '<button class="icon-button heart-button" data-favorite="' + e(item.id) + '" aria-label="' + (selected ? 'Remove saved ride' : 'Save ride') + '" aria-pressed="' + selected + '">' + icon('heart') + '</button>';
 }
 function rideCard(item, index) {
-  const label = item.audience === 'drivers' ? 'Driver rental' : state.modes[item.mode];
+  const label = item.audience === 'drivers' ? 'Driver rental' :
+    item.mode === 'both' ? 'Driver optional' : state.modes[item.mode];
   const specs = item.mode === 'driver'
     ? '<span>' + icon('user') + ' Private driver</span>'
     : '<span>' + icon('users') + ' ' + item.seats + ' seats</span><span>' + icon('gearbox') + ' ' + e(item.transmission) + '</span>';
@@ -796,7 +798,7 @@ function showLanding(anchor, { keepPosition = false, instant = false } = {}) {
   const behavior = instant || returning || reducedMotion.matches ? 'instant' : 'smooth';
   if (anchor) document.getElementById(anchor)?.scrollIntoView({ behavior });
   else window.scrollTo({ top: 0, behavior });
-  if (anchor !== 'partners') renderFleet();
+  if (anchor !== 'partners' || !$('#fleet-grid .ride-card')) renderFleet();
 }
 function closeMenu() {
   $('#mobile-nav').hidden = true;
@@ -827,7 +829,10 @@ async function renderRoute() {
   }
   if (landingRoutes.has(route) || route === 'main') return showLanding(route === 'main' ? '' : route, { keepPosition });
   showView();
-  view.innerHTML = '<p class="subdued" role="status">Loading…</p>';
+  view.replaceChildren();
+  const loading = setTimeout(() => {
+    if (ticket === state.routeTicket) view.innerHTML = '<p class="subdued" role="status">Loading…</p>';
+  }, 180);
   try {
     if (route === 'itinerary') return await renderItinerary(ticket, id);
     if (route === 'signin' || route === 'signup') {
@@ -848,6 +853,12 @@ async function renderRoute() {
     throw new Error('The requested page could not be found.');
   } catch (error) {
     if (ticket === state.routeTicket) view.innerHTML = empty('Page unavailable', error.message, '<a class="button outline" href="#">Back to home</a>');
+  } finally {
+    clearTimeout(loading);
+    if (ticket === state.routeTicket && !reducedMotion.matches) {
+      view.animate([{ opacity: 0, translate: '0 10px' }, { opacity: 1, translate: '0 0' }],
+        { duration: 280, easing: 'cubic-bezier(.22,.61,.36,1)' });
+    }
   }
 }
 

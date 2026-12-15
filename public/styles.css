@@ -211,8 +211,7 @@ body.inner-page .site-header{position:relative;background:var(--pine);color:var(
 .footer-inner{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:27px}
 .footer .brand{font-size:1.12rem}
 .footer-inner>p{font-size:.835rem;color:#d8e3d6}
-.view{min-height:65vh;padding-block:48px 78px;animation:rise .38s var(--ease) both}
-@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+.view{min-height:65vh;padding-block:48px 78px}
 .view h1{max-width:780px}
 .view h2{font-size:clamp(2.25rem,4vw,3.6rem);margin-bottom:13px}
 .view h3{font-size:1.13rem;letter-spacing:-.02em}
@@ -303,13 +302,25 @@ input[type=checkbox]{accent-color:#42634c;width:16px;height:16px}
 .trip-stops li+li{margin-top:5px}
 .toast{position:fixed;right:20px;bottom:20px;z-index:50;background:var(--pine);color:white;padding:13px 18px;border-radius:9px;box-shadow:0 8px 28px #10291f54;max-width:min(390px,calc(100% - 40px))}
 
+.hero.motion-idle .cloud-bank,.hero.motion-idle .scene-photo{animation-play-state:paused}
+.filter-button,.mode-button,.icon-button{transition:background-color .2s,color .2s,border-color .2s}
+.destination,.partner-photo,.auth-image{background-repeat:no-repeat}
+.partner-inner>*{min-width:0}
+.partner-photo{width:100%;background-size:cover}
+.destination-grid,.trip-type-grid,.search-modes,.fleet-controls,.fleet-sort,#extra-filters{min-width:0}
+.fleet-controls,.fleet-sort,#extra-filters,.search-modes{flex-wrap:wrap}
+.destination-grid{grid-template-columns:1.17fr minmax(0,1fr) minmax(0,1fr)}
+.destination{min-width:0}
+.ride-tag{max-width:calc(100% - 64px);line-height:1.25}
+.ride-dialog .detail-copy h2,.tile-head>div,.field,.form-grid>*{min-width:0;overflow-wrap:anywhere}
+.view-header h1{overflow-wrap:anywhere}
 @media(max-width:1040px){
   .fleet-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   .search-fields{grid-template-columns:1.22fr 1fr 1fr .84fr auto;gap:4px}
   .search-field{padding-inline:6px;gap:5px}
   .search-field>.icon{width:16px;height:16px}
 }
-@media(max-width:800px){
+@media(max-width:920px){
   .header-inner{grid-template-columns:1fr auto;min-height:62px}
   .desktop-nav{display:none}
   .menu-button{display:inline-grid}
@@ -333,7 +344,7 @@ input[type=checkbox]{accent-color:#42634c;width:16px;height:16px}
   .detail-book,.itinerary-summary{position:static}
   .fleet-controls{align-items:flex-start;flex-direction:column}
 }
-@media(max-width:530px){
+@media(max-width:680px){
   :root{--gutter:17px}
   #landing{--hero-height:clamp(475px,69svh,570px)}
   .hero-headline{top:81px;font-size:clamp(3.12rem,12.8vw,5rem);max-width:82%;line-height:.91}
@@ -377,6 +388,11 @@ input[type=checkbox]{accent-color:#42634c;width:16px;height:16px}
   .fleet-grid{gap:10px}
   .fleet-sort{align-items:start;flex-direction:column}
   .ride-tag{left:7px;top:8px;font-size:.63rem;padding:3px 5px}
+  .ride-tag{max-width:calc(100% - 49px)}
+  .search-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .search-modes .mode-button{white-space:normal}
+  .partner-actions .button{white-space:normal}
+  .trip-type-grid a{overflow-wrap:anywhere}
   .heart-button{width:30px;height:30px;right:6px;top:6px}
   .heart-button .icon{width:15px;height:15px}
   .ride-content{padding:8px}
@@ -404,7 +420,14 @@ input[type=checkbox]{accent-color:#42634c;width:16px;height:16px}
   .auth-image p{font-size:2.65rem}
   .form-grid{gap:8px}
 }
-@media(max-width:350px){
+@media(min-width:400px) and (max-width:680px){
+  .search-modes{display:flex}
+}
+@media(max-width:370px){
+  .header-actions .nav-button .icon{display:none}
+  .header-actions .nav-button{padding-inline:7px;font-size:.78rem}
+  .partner-photo{min-height:0}
+  .trip-type-grid{grid-template-columns:1fr}
   .search-modes{flex-wrap:wrap;justify-content:start}
   .search-fields{grid-template-columns:1fr}
   .search-button{grid-column:1}
@@ -412,6 +435,7 @@ input[type=checkbox]{accent-color:#42634c;width:16px;height:16px}
   .form-grid{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce){
+  .cloud-bank,.scene-photo,.ride-card,.view{animation:none!important}
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
   .scene-photo,.hero-headline,.cloud-bank,.scene-rail{transform:none;translate:none}
 }
