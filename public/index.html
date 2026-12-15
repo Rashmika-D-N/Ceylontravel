@@ -8,6 +8,7 @@
   <title>CeylonDrive — Sri Lanka, your way</title>
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="preload" href="/assets/sigiriya-sunset.webp" as="image">
+  <link rel="preload" href="/assets/cloud-curtain.webp" as="image" fetchpriority="low">
   <link rel="stylesheet" href="/styles.css">
   <script src="/app.js" type="module"></script>
 </head>
@@ -38,26 +39,43 @@
     <div id="landing">
       <section class="hero" aria-labelledby="hero-title" aria-roledescription="carousel">
         <div class="hero-visual" id="hero-visual" aria-hidden="true">
-          <div class="scene scene-sigiriya current"></div>
-          <div class="scene scene-coast"></div>
-          <div class="scene scene-safari"></div>
+          <div class="scene scene-sigiriya current">
+            <div class="scene-photo"></div>
+            <span class="hero-headline">Drive Sri Lanka</span>
+          </div>
+          <div class="scene scene-coast">
+            <div class="scene-photo"></div>
+            <span class="hero-headline">Follow the coast</span>
+          </div>
+          <div class="scene scene-safari">
+            <div class="scene-photo"></div>
+            <span class="hero-headline">Head into the wild</span>
+          </div>
         </div>
         <div class="hero-atmosphere" aria-hidden="true">
           <div class="cloud-bank cloud-back"></div>
           <div class="cloud-bank cloud-front"></div>
-          <div class="mist"></div>
         </div>
+        <div class="cloud-passage" aria-hidden="true"></div>
         <div class="hero-inner wrap">
-          <h1 id="hero-title" class="hero-title" aria-label="Drive Sri Lanka">
-            <span class="hero-headline current" aria-hidden="true">Drive Sri Lanka</span>
-            <span class="hero-headline" aria-hidden="true">Follow the coast</span>
-            <span class="hero-headline" aria-hidden="true">Head into the wild</span>
-          </h1>
+          <h1 id="hero-title" class="visually-hidden">Drive Sri Lanka</h1>
           <div class="scene-rail">
-            <div class="scene-caption" id="scene-caption">
-              <div class="scene-location"><span data-icon="pin"></span> <span id="scene-detail">CULTURAL TRIANGLE</span></div>
-              <strong id="scene-name">Road to Sigiriya</strong>
-              <p id="hero-description">Book a private driver or take the wheel on a journey across the island.</p>
+            <div class="scene-caption">
+              <div class="scene-note current">
+                <div class="scene-location"><span data-icon="pin"></span> CULTURAL TRIANGLE</div>
+                <strong>Road to Sigiriya</strong>
+                <p>Book a private driver or take the wheel on a journey across the island.</p>
+              </div>
+              <div class="scene-note" aria-hidden="true">
+                <div class="scene-location"><span data-icon="pin"></span> COASTAL ROAD</div>
+                <strong>The South Coast</strong>
+                <p>Find a ride for the beaches, old forts and fishing towns along the southern shore.</p>
+              </div>
+              <div class="scene-note" aria-hidden="true">
+                <div class="scene-location"><span data-icon="pin"></span> SAFARI COUNTRY</div>
+                <strong>Beyond the city</strong>
+                <p>Choose a roomy vehicle or a local driver for the roads through the national parks.</p>
+              </div>
             </div>
             <div class="slide-controls" aria-label="Explore the landscapes">
               <button class="slide-thumb selected" data-scene="0" aria-pressed="true" aria-label="Sigiriya"><img src="/assets/sigiriya-sunset.webp" alt=""></button>

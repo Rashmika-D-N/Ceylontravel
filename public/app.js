@@ -134,15 +134,14 @@ function renderAccount() {
   account.innerHTML = (state.user ? 'Dashboard' : 'Sign in') + ' ' + icon('user');
 }
 
-const scenes = [
-  { place: 'Road to Sigiriya', region: 'CULTURAL TRIANGLE', description: 'Book a private driver or take the wheel on a journey across the island.' },
-  { place: 'The South Coast', region: 'COASTAL ROAD', description: 'Find a ride for the beaches, old forts and fishing towns along the southern shore.' },
-  { place: 'Beyond the city', region: 'SAFARI COUNTRY', description: 'Choose a roomy vehicle or a local driver for the roads through the national parks.' }
-];
+const scenes = $$('.scene', hero);
+const sceneNotes = $$('.scene-note', hero);
+const sceneButtons = $$('.slide-thumb', hero);
+const heroTitle = $('#hero-title');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let sceneNumber = 0;
 let slideTimer;
-let sceneChanging = false;
+let sceneChange = null;
 let queuedScene = null;
 let heroHeight = 1;
 let scrollFrame = null;
@@ -192,60 +191,50 @@ function updateRotationControl() {
   button.innerHTML = icon(paused ? 'play' : 'pause');
   button.setAttribute('aria-label', paused ? 'Play slideshow' : 'Pause slideshow');
 }
+function commitScene(previous, next) {
+  scenes[previous].classList.remove('current');
+  sceneNotes[previous].classList.remove('current');
+  scenes[next].classList.add('current');
+  sceneNotes[next].classList.add('current');
+  scenes[next].classList.remove('incoming');
+  sceneNotes[next].classList.remove('incoming');
+}
+function finishSceneChange() {
+  if (!sceneChange) return;
+  commitScene(sceneChange.previous, sceneNumber);
+  hero.classList.remove('is-changing');
+  sceneChange = null;
+  const next = queuedScene;
+  queuedScene = null;
+  if (next === null) scheduleScene();
+  else requestAnimationFrame(() => requestAnimationFrame(() => showScene(next)));
+}
 function showScene(number) {
-  if (sceneChanging) {
+  if (sceneChange) {
     queuedScene = number === sceneNumber ? null : number;
     return;
   }
   if (number === sceneNumber) return scheduleScene();
-  const layers = [$$('.scene'), $$('.hero-headline')];
-  const mist = $('.mist');
-  const caption = $('#scene-caption');
-  layers.forEach(layer => layer.forEach((slide, index) => {
-    slide.classList.toggle('current', index === sceneNumber);
-    slide.classList.remove('incoming');
-  }));
-  mist.classList.remove('sweep');
-  caption.classList.remove('reveal');
+  clearTimeout(slideTimer);
   const previous = sceneNumber;
   sceneNumber = number;
-  const scene = scenes[number];
-  const setCaption = () => {
-    $('#hero-title').setAttribute('aria-label', layers[1][number].textContent);
-    $('#hero-description').textContent = scene.description;
-    $('#scene-name').textContent = scene.place;
-    $('#scene-detail').textContent = scene.region;
-  };
+  heroTitle.textContent = $('.hero-headline', scenes[number]).textContent;
+  sceneNotes[previous].setAttribute('aria-hidden', 'true');
+  sceneNotes[number].removeAttribute('aria-hidden');
   hero.style.setProperty('--active-slot', String(number + .5));
-  $$('.slide-thumb').forEach((button, index) => {
+  sceneButtons.forEach((button, index) => {
     button.classList.toggle('selected', index === number);
     button.setAttribute('aria-pressed', String(index === number));
   });
   if (reducedMotion.matches) {
-    layers.forEach(layer => {
-      layer[previous].classList.remove('current');
-      layer[number].classList.add('current');
-    });
-    setCaption();
+    commitScene(previous, number);
+    scheduleScene();
   } else {
-    sceneChanging = true;
-    layers.forEach(layer => layer[number].classList.add('incoming'));
-    mist.classList.add('sweep');
-    setCaption();
-    caption.classList.add('reveal');
-    setTimeout(() => {
-      layers.forEach(layer => {
-        layer[previous].classList.remove('current');
-        layer[number].classList.replace('incoming', 'current');
-      });
-      mist.classList.remove('sweep');
-      sceneChanging = false;
-      const next = queuedScene;
-      queuedScene = null;
-      if (next !== null) requestAnimationFrame(() => showScene(next));
-    }, 1150);
+    sceneChange = { previous };
+    scenes[number].classList.add('incoming');
+    sceneNotes[number].classList.add('incoming');
+    hero.classList.add('is-changing');
   }
-  scheduleScene();
 }
 
 function favoriteButton(item) {
@@ -895,9 +884,15 @@ $('#rotation-toggle').addEventListener('click', () => {
   updateRotationControl();
   scheduleScene();
 });
+function onSceneAnimationEnd(event) {
+  if (event.target === hero && event.animationName === 'scene-wipe') finishSceneChange();
+}
+hero.addEventListener('animationend', onSceneAnimationEnd);
+hero.addEventListener('animationcancel', onSceneAnimationEnd);
 document.addEventListener('visibilitychange', scheduleScene);
 reducedMotion.addEventListener('change', () => {
   paused = reducedMotion.matches;
+  if (paused) finishSceneChange();
   updateRotationControl();
   scheduleScene();
   queueParallax();
